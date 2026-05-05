@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Academic Transfer Planner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0e17;
+    --surface: #111827;
+    --surface2: #1c2539;
+    --border: #2a3a5c;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --green: #34d399;
+    --red: #f87171;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --font-sans: 'IBM Plex Sans', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(56,189,248,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 50% at 10% 90%, rgba(129,140,248,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    margin-bottom: 2.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.5rem;
+  }
+
+  .label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .program-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding: 0.35rem 0.85rem;
+    background: rgba(129,140,248,0.12);
+    border: 1px solid rgba(129,140,248,0.3);
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--accent2);
+  }
+
+  .program-badge::before {
+    content: '◈';
+    font-size: 0.7rem;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-end;
+    margin-bottom: 2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .control-group label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    padding: 0.6rem 0.9rem;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  select:focus { outline: none; border-color: var(--accent); }
+
+  button#transferBtn {
+    padding: 0.65rem 1.6rem;
+    background: var(--accent);
+    color: #0a0e17;
+    border: none;
+    border-radius: 8px;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: opacity 0.2s, transform 0.15s;
+    white-space: nowrap;
+  }
+
+  button#transferBtn:hover { opacity: 0.88; transform: translateY(-1px); }
+  button#transferBtn:active { transform: translateY(0); }
+
+  .section-title {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .table-wrap {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    background: var(--surface2);
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(42,58,92,0.5);
+    transition: background 0.15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+  td {
+    padding: 0.65rem 1rem;
+    font-size: 0.85rem;
+  }
+
+  td:first-child { color: var(--text); }
+
+  .badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  .badge-yes { background: rgba(52,211,153,0.12); color: var(--green); border: 1px solid rgba(52,211,153,0.25); }
+  .badge-no  { background: rgba(248,113,113,0.1);  color: var(--red);   border: 1px solid rgba(248,113,113,0.2); }
+  .badge-na  { background: rgba(100,116,139,0.15); color: var(--muted); border: 1px solid rgba(100,116,139,0.2); }
+
+  #equivalencySection { display: none; }
+
+  #equivalencySection.visible { display: block; animation: fadeSlide 0.35s ease; }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .eq-header {
+    background: linear-gradient(90deg, rgba(56,189,248,0.08), transparent);
+    border: 1px solid rgba(56,189,248,0.2);
+    border-radius: 10px;
+    padding: 0.85rem 1.1rem;
+    margin-bottom: 1rem;
+    font-size: 0.82rem;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .stat {
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+
+  footer {
+    margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="label">Ilia State University — Academic Transfer Planner</div>
+    <h1>Course Transfer<br>Equivalency Tool</h1>
+    <div class="program-badge">Computer Science</div>
+  </header>
+
+  <div class="controls">
+    <div class="control-group">
+      <label>Transfer Target Program</label>
+      <select id="targetProgram">
+        <option value="">— Select a program —</option>
+        <option value="CE">Computer Engineering</option>
+        <option value="CivE">Civil Engineering</option>
+        <option value="EEE">Electrical and Electronics Engineering</option>
+      </select>
+    </div>
+    <button id="transferBtn" onclick="runTransfer()">Transfer →</button>
+  </div>
+
+  <div class="section-title">All Courses</div>
+  <div class="table-wrap">
+    <table id="courseTable">
+      <thead>
+        <tr>
+          <th>Course</th>
+          <th>Passed</th>
+        </tr>
+      </thead>
+      <tbody id="courseBody"></tbody>
+    </table>
+  </div>
+
+  <div id="equivalencySection">
+    <div class="section-title">Transfer Equivalency</div>
+    <div class="eq-header" id="eqHeader"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Your Course (CS)</th>
+            <th>Equivalent in Target Program</th>
+          </tr>
+        </thead>
+        <tbody id="eqBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>Academic Transfer Planner · Computer Science · Ilia State University</footer>
+</div>
+
+<script>
+  // ── Course Data ──────────────────────────────────────────────────────────────
+  const courses = [
+    { name: "აკადემიური მუშაობის ტექნიკები (ENG)",                           passed: true  },
+    { name: "ინგლისური ენის პრაქტიკული კურსი C1-1 (ENG)",                    passed: true  },
+    { name: "ინგლისური ენის პრაქტიკული კურსი C1-2 (ENG)",                    passed: true  },
+    { name: "კალკულუსი I (ENG)",                                               passed: true  },
+    { name: "კალკულუსი II (ENG)",                                              passed: true  },
+    { name: "კალკულუსი III (ENG)",                                             passed: true  },
+    { name: "ფიზიკის საფუძვლები I (including Lab) (ENG)",                     passed: true  },
+    { name: "ფიზიკის საფუძვლები II (ENG)",                                    passed: true  },
+    { name: "შესავალი თანამედროვე აზროვნებაში I (ENG)",                      passed: true  },
+    { name: "შესავალი წრფივ ალგებრაში (ENG)",                                 passed: true  },
+    { name: "AWS ღრუბლოვანი ინფრასტრუქტურის მომხმარებელი (ENG)",             passed: false },
+    { name: "ალგორითმები და მონაცემთა სტრუქტურები (ENG)",                    passed: true  },
+    { name: "გამოთვლების მათემატიკური საფუძვლები (ENG)",                      passed: true  },
+    { name: "გამოთვლითი და სტატისტიკური მეთოდები (ENG)",                     passed: true  },
+    { name: "განაწილებული და პარალელური გამოთვლები (ENG)",                    passed: false },
+    { name: "ვებპროგრამირება (ENG)",                                           passed: true  },
+    { name: "კომპიუტერის ორგანიზაცია (ENG)",                                  passed: true  },
+    { name: "კომპიუტერული და მონაცემთა ქსელები (ENG)",                       passed: true  },
+    { name: "მონაცემთა ბაზები და საინფორმაციო სისტემები (ENG)",              passed: false },
+    { name: "ობიექტზე ორიენტირებული დაპროგრამება (ENG)",                     passed: false },
+    { name: "პროცედურული დაპროგრამება C-ზე (ENG)",                           passed: true  },
+    { name: "რიცხვითი მეთოდების საფუძვლები (ENG)",                            passed: true  },
+    { name: "შესავალი დაპროგრამებაში (ENG)",                                  passed: true  },
+    { name: "შესავალი ზოგად ქიმიაში (ლაბორატორიულით) (ENG)",                passed: true  },
+    { name: "შესავალი კიბერუსაფრთხოებაში (ENG)",                             passed: true  },
+    { name: "შესავალი მანქანურ სწავლებაში (ENG)",                             passed: false },
+    { name: "შესავალი ოპერაციულ სისტემებში (ENG)",                           passed: true  },
+    { name: "შესავალი ხელოვნურ ინტელექტში (ENG)",                            passed: false },
+    { name: "წრედების ანალიზი I (ENG)",                                        passed: true  },
+    { name: "წრედების ანალიზი II (ENG)",                                       passed: false },
+    // 5 additional CS courses (always passed)
+    { name: "Software Engineering (ENG)",                                       passed: true  },
+    { name: "Theory of Computation (ENG)",                                      passed: true  },
+    { name: "Computer Graphics (ENG)",                                          passed: true  },
+    { name: "Compiler Design (ENG)",                                            passed: true  },
+    { name: "Human-Computer Interaction (ENG)",                                 passed: true  },
+  ];
+
+  // ── Equivalency Maps ─────────────────────────────────────────────────────────
+  // Keys: exact course names from `courses`. Values: equivalent name in target program.
+  const equivalencies = {
+    CE: {
+      "კალკულუსი I (ENG)":                                               "Calculus I",
+      "კალკულუსი II (ENG)":                                              "Calculus II",
+      "კალკულუსი III (ENG)":                                             "Calculus III",
+      "ფიზიკის საფუძვლები I (including Lab) (ENG)":                     "Physics I (with Lab)",
+      "ფიზიკის საფუძვლები II (ENG)":                                    "Physics II",
+      "შესავალი წრფივ ალგებრაში (ENG)":                                 "Linear Algebra",
+      "ალგორითმები და მონაცემთა სტრუქტურები (ENG)":                    "Algorithms and Data Structures",
+      "გამოთვლების მათემატიკური საფუძვლები (ENG)":                      "Discrete Mathematics",
+      "გამოთვლითი და სტატისტიკური მეთოდები (ENG)":                     "Computational Methods",
+      "კომპიუტერის ორგანიზაცია (ENG)":                                  "Computer Organization and Architecture",
+      "კომპიუტერული და მონაცემთა ქსელები (ENG)":                       "Computer Networks",
+      "პროცედურული დაპროგრამება C-ზე (ENG)":                           "Programming in C",
+      "რიცხვითი მეთოდების საფუძვლები (ENG)":                            "Numerical Methods",
+      "შესავალი დაპროგრამებაში (ENG)":                                  "Introduction to Programming",
+      "შესავალი ოპერაციულ სისტემებში (ENG)":                           "Operating Systems",
+      "წრედების ანალიზი I (ENG)":                                        "Circuit Analysis I",
+      "ვებპროგრამირება (ENG)":                                           "N/A",
+      "შესავალი კიბერუსაფრთხოებაში (ENG)":                             "N/A",
+      "შესავალი ზოგად ქიმიაში (ლაბორატორიულით) (ENG)":                "Introduction to General Chemistry",
+      "შესავალი თანამედროვე აზროვნებაში I (ENG)":                      "N/A",
+      "აკადემიური მუშაობის ტექნიკები (ENG)":                           "Academic Writing Techniques",
+      "ინგლისური ენის პრაქტიკული კურსი C1-1 (ENG)":                    "English Language C1-1",
+      "ინგლისური ენის პრაქტიკული კურსი C1-2 (ENG)":                    "English Language C1-2",
+      "Software Engineering (ENG)":                                       "Software Engineering",
+      "Theory of Computation (ENG)":                                      "N/A",
+      "Computer Graphics (ENG)":                                          "Computer Graphics",
+      "Compiler Design (ENG)":                                            "N/A",
+      "Human-Computer Interaction (ENG)":                                 "N/A",
+    },
+    CivE: {
+      "კალკულუსი I (ENG)":                                               "Calculus I",
+      "კალკულუსი II (ENG)":                                              "Calculus II",
+      "კალკულუსი III (ENG)":                                             "Calculus III",
+      "ფიზიკის საფუძვლები I (including Lab) (ENG)":                     "Physics I (with Lab)",
+      "ფიზიკის საფუძვლები II (ENG)":                                    "Physics II",
+      "შესავალი წრფივ ალგებრაში (ENG)":                                 "Linear Algebra",
+      "გამოთვლების მათემატიკური საფუძვლები (ENG)":                      "Discrete Mathematics",
+      "გამოთვლითი და სტატისტიკური მეთოდები (ENG)":                     "Statistics and Probability",
+      "შესავალი ზოგად ქიმიაში (ლაბორატორიულით) (ENG)":                "General Chemistry (with Lab)",
+      "შესავალი დაპროგრამებაში (ENG)":                                  "Introduction to Programming",
+      "რიცხვითი მეთოდების საფუძვლები (ENG)":                            "Numerical Methods",
+      "პროცედურული დაპროგრამება C-ზე (ENG)":                           "N/A",
+      "შესავალი თანამედროვე აზროვნებაში I (ENG)":                      "N/A",
+      "აკადემიური მუშაობის ტექნიკები (ENG)":                           "Academic Writing Techniques",
+      "ინგლისური ენის პრაქტიკული კურსი C1-1 (ENG)":                    "English Language C1-1",
+      "ინგლისური ენის პრაქტიკული კურსი C1-2 (ENG)":                    "English Language C1-2",
+      "ალგორითმები და მონაცემთა სტრუქტურები (ENG)":                    "N/A",
+      "კომპიუტერის ორგანიზაცია (ENG)":                                  "N/A",
+      "კომპიუტერული და მონაცემთა ქსელები (ENG)":                       "N/A",
+      "ვებპროგრამირება (ENG)":                                           "N/A",
+      "შესავალი კიბერუსაფრთხოებაში (ENG)":                             "N/A",
+      "შესავალი ოპერაციულ სისტემებში (ENG)":                           "N/A",
+      "წრედების ანალიზი I (ENG)":                                        "N/A",
+      "Software Engineering (ENG)":                                       "N/A",
+      "Theory of Computation (ENG)":                                      "N/A",
+      "Computer Graphics (ENG)":                                          "N/A",
+      "Compiler Design (ENG)":                                            "N/A",
+      "Human-Computer Interaction (ENG)":                                 "N/A",
+    },
+    EEE: {
+      "კალკულუსი I (ENG)":                                               "Calculus I",
+      "კალკულუსი II (ENG)":                                              "Calculus II",
+      "კალკულუსი III (ENG)":                                             "Calculus III",
+      "ფიზიკის საფუძვლები I (including Lab) (ENG)":                     "Physics I (with Lab)",
+      "ფიზიკის საფუძვლები II (ENG)":                                    "Physics II",
+      "შესავალი წრფივ ალგებრაში (ENG)":                                 "Linear Algebra",
+      "გამოთვლების მათემატიკური საფუძვლები (ENG)":                      "Discrete Mathematics",
+      "გამოთვლითი და სტატისტიკური მეთოდები (ENG)":                     "Statistics and Probability",
+      "შესავალი ზოგად ქიმიაში (ლაბორატორიულით) (ENG)":                "General Chemistry (with Lab)",
+      "კომპიუტერის ორგანიზაცია (ENG)":                                  "Computer Organization",
+      "კომპიუტერული და მონაცემთა ქსელები (ENG)":                       "Computer Networks",
+      "წრედების ანალიზი I (ENG)":                                        "Circuit Analysis I",
+      "შესავალი დაპროგრამებაში (ENG)":                                  "Introduction to Programming",
+      "პროცედურული დაპროგრამება C-ზე (ENG)":                           "Programming in C",
+      "რიცხვითი მეთოდების საფუძვლები (ENG)":                            "Numerical Methods",
+      "ალგორითმები და მონაცემთა სტრუქტურები (ENG)":                    "N/A",
+      "ვებპროგრამირება (ENG)":                                           "N/A",
+      "შესავალი კიბერუსაფრთხოებაში (ENG)":                             "N/A",
+      "შესავალი ოპერაციულ სისტემებში (ENG)":                           "Operating Systems",
+      "შესავალი თანამედროვე აზროვნებაში I (ENG)":                      "N/A",
+      "აკადემიური მუშაობის ტექნიკები (ENG)":                           "Academic Writing Techniques",
+      "ინგლისური ენის პრაქტიკული კურსი C1-1 (ENG)":                    "English Language C1-1",
+      "ინგლისური ენის პრაქტიკული კურსი C1-2 (ENG)":                    "English Language C1-2",
+      "Software Engineering (ENG)":                                       "N/A",
+      "Theory of Computation (ENG)":                                      "N/A",
+      "Computer Graphics (ENG)":                                          "N/A",
+      "Compiler Design (ENG)":                                            "N/A",
+      "Human-Computer Interaction (ENG)":                                 "N/A",
+    }
+  };
+
+  const programLabels = {
+    CE:   "Computer Engineering",
+    CivE: "Civil Engineering",
+    EEE:  "Electrical and Electronics Engineering"
+  };
+
+  // ── Render course table ───────────────────────────────────────────────────────
+  function renderCourseTable() {
+    const tbody = document.getElementById('courseBody');
+    courses.forEach(c => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${c.name}</td>
+        <td><span class="badge ${c.passed ? 'badge-yes' : 'badge-no'}">${c.passed ? 'Yes' : 'No'}</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ── Run transfer equivalency ──────────────────────────────────────────────────
+  function runTransfer() {
+    const sel = document.getElementById('targetProgram').value;
+    if (!sel) { alert('Please select a target program first.'); return; }
+
+    const map = equivalencies[sel];
+    const passed = courses.filter(c => c.passed);
+    const tbody = document.getElementById('eqBody');
+    tbody.innerHTML = '';
+
+    let matched = 0;
+    passed.forEach(c => {
+      const eq = map[c.name] ?? 'N/A';
+      if (eq !== 'N/A') matched++;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${c.name}</td>
+        <td>${eq === 'N/A'
+          ? '<span class="badge badge-na">N/A</span>'
+          : `<span style="color:var(--green)">${eq}</span>`
+        }</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('eqHeader').innerHTML =
+      `Transferring to <strong>${programLabels[sel]}</strong> — ` +
+      `<span class="stat">${matched}</span> of <span class="stat">${passed.length}</span> passed courses have equivalents`;
+
+    const section = document.getElementById('equivalencySection');
+    section.classList.remove('visible');
+    void section.offsetWidth; // reflow for animation
+    section.classList.add('visible');
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  renderCourseTable();
+</script>
+</body>
+</html>
